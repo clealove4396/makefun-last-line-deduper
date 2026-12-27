@@ -39,12 +39,14 @@ function dedup(buf: Buffer): Buffer {
   let cap = 1024;
   while (cap < n / 6) cap <<= 1;
   let mask = cap - 1;
+  let growAt = cap * 0.7;
   let tab = new Uint32Array(cap);
   let used = 0;
 
   // Side table for lines longer than LMASK bytes.
   let scap = 4096;
   let smask = scap - 1;
+  let sgrowAt = scap * 0.7;
   let sused = 0;
   let sstarts = new Int32Array(scap);
   let slens = new Int32Array(scap);
@@ -171,12 +173,13 @@ function dedup(buf: Buffer): Buffer {
         }
         sidx = (sidx + 1) & smask;
       }
-      if (sused > scap * 0.7) {
+      if (sused > sgrowAt) {
         const os = sstarts;
         const ol = slens;
         const oc = scap;
         scap <<= 1;
         smask = scap - 1;
+        sgrowAt = scap * 0.7;
         sstarts = new Int32Array(scap);
         slens = new Int32Array(scap);
         for (let q = 0; q < oc; q++) {
@@ -203,11 +206,12 @@ function dedup(buf: Buffer): Buffer {
     i = end - 1;
     h = SEED;
 
-    if (used > cap * 0.7) {
+    if (used > growAt) {
       const ot = tab;
       const oc = cap;
       cap <<= 1;
       mask = cap - 1;
+      growAt = cap * 0.7;
       tab = new Uint32Array(cap);
       for (let q = 0; q < oc; q++) {
         const e = ot[q];
